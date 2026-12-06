@@ -1,0 +1,28 @@
+services:
+  train:
+    build: ./docker
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?Set AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?Set AWS_SECRET_ACCESS_KEY}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-https://storage.yandexcloud.net}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-ru-central1}
+      S3_BUCKET: ${S3_BUCKET:-mlops26-course-bucket}
+      S3_KEY: ${S3_KEY:-prepared/train.csv}
+      MODEL_PATH: /models/model.pkl
+    volumes:
+      - models:/models
+
+  api:
+    build: ./api
+    depends_on:
+      train:
+        condition: service_completed_successfully
+    environment:
+      MODEL_PATH: /models/model.pkl
+    volumes:
+      - models:/models:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  models:
