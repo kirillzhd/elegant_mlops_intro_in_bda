@@ -1,0 +1,3 @@
+-r ../docker/requirements.txt
+mlflow==3.18.2
+ipykernel==7.4.0
