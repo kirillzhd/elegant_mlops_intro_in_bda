@@ -14,7 +14,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder
 
 
-def main():
+def read_listings():
     s3 = boto3.client(
         's3',
         endpoint_url=os.getenv('S3_ENDPOINT_URL', 'https://storage.yandexcloud.net'),
@@ -27,6 +27,10 @@ def main():
     with response['Body'] as body:
         df_airbnb = pd.read_csv(body, dtype={'listing_id': 'string'})
 
+    return df_airbnb
+
+
+def prepare_data(df_airbnb):
     columns = [
         'latitude', 'longitude', 'accommodates', 'bathrooms',
         'bedrooms', 'beds', 'minimum_nights', 'room_type', 'price'
@@ -36,6 +40,10 @@ def main():
     y = df_model['price']
 
     groups = df_model['listing_id']
+    return X, y, groups
+
+
+def split_data(X, y, groups):
     splitter = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
     train_idx, test_idx = next(splitter.split(X, y, groups=groups))
 
@@ -44,6 +52,10 @@ def main():
     y_train = y.iloc[train_idx]
     y_test = y.iloc[test_idx]
 
+    return X_train, X_test, y_train, y_test
+
+
+def build_pipeline(model):
     nights_log = FunctionTransformer(np.log1p)
     room_encoder = OneHotEncoder(
         drop='first', handle_unknown='ignore', sparse_output=False
@@ -57,18 +69,13 @@ def main():
     )
     model_pipeline = Pipeline([
         ('preprocessor', preprocessor),
-        ('model', LinearRegression())
+        ('model', model)
     ])
 
-    model_pipeline.fit(X_train, y_train)
-    y_pred = model_pipeline.predict(X_test)
+    return model_pipeline
 
-    mae = mean_absolute_error(y_test, y_pred)
-    r2 = r2_score(y_test, y_pred)
-    print(f'MAE: {mae:.2f}')
-    print(f'R²: {r2:.3f}')
 
-    model_path = Path(os.getenv('MODEL_PATH', 'models/model.pkl'))
+def save_pipeline(model_pipeline, model_path):
     model_path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=model_path.parent, delete=False) as file:
         temp_path = Path(file.name)
@@ -78,6 +85,24 @@ def main():
         temp_path.replace(model_path)
     finally:
         temp_path.unlink(missing_ok=True)
+
+
+def main():
+    df_airbnb = read_listings()
+    X, y, groups = prepare_data(df_airbnb)
+    X_train, X_test, y_train, y_test = split_data(X, y, groups)
+
+    model_pipeline = build_pipeline(LinearRegression())
+    model_pipeline.fit(X_train, y_train)
+    y_pred = model_pipeline.predict(X_test)
+
+    mae = mean_absolute_error(y_test, y_pred)
+    r2 = r2_score(y_test, y_pred)
+    print(f'MAE: {mae:.2f}')
+    print(f'R²: {r2:.3f}')
+
+    model_path = Path(os.getenv('MODEL_PATH', 'models/model.pkl'))
+    save_pipeline(model_pipeline, model_path)
     print(f'Модель сохранена: {model_path}')
 
 
