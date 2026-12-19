@@ -40,3 +40,29 @@ docker compose up --build
 ```sh
 docker compose down
 ```
+
+## Локальный запуск
+
+Для локального запуска используйте Python 3.12. Из корня проекта установите зависимости в выбранное окружение:
+
+```sh
+python -m pip install -r mlflow/requirements.txt -r tests/requirements.txt -r streamlit/requirements.txt
+```
+
+### MLflow
+
+В `mlflow/mlflow.ipynb` сравниваем LinearRegression и Ridge на одном разбиении, сохраняем параметры, метрики MAE, R² и обученный пайплайн для каждого запуска.
+
+### Тесты
+
+```sh
+pytest
+```
+
+Тесты используют небольшую таблицу, синтетический датасет (имитацию S3) и FastAPI TestClient.
+
+### Запуск streamlit приложения
+
+```sh
+streamlit run streamlit/app.py
+```
