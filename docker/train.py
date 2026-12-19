@@ -9,7 +9,7 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, r2_score
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GroupShuffleSplit
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder
 
@@ -21,7 +21,7 @@ def main():
         region_name=os.getenv('AWS_DEFAULT_REGION', 'ru-central1')
     )
     bucket = os.getenv('S3_BUCKET', 'mlops26-course-bucket')
-    key = os.getenv('S3_KEY', 'prepared/train.csv')
+    key = os.getenv('S3_KEY', 'prepared/listings.csv')
 
     response = s3.get_object(Bucket=bucket, Key=key)
     with response['Body'] as body:
@@ -31,13 +31,18 @@ def main():
         'latitude', 'longitude', 'accommodates', 'bathrooms',
         'bedrooms', 'beds', 'minimum_nights', 'room_type', 'price'
     ]
-    df_model = df_airbnb[columns].dropna().copy()
-    X = df_model.drop(columns='price')
+    df_model = df_airbnb[['listing_id'] + columns].dropna().copy()
+    X = df_model.drop(columns=['listing_id', 'price'])
     y = df_model['price']
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42
-    )
+    groups = df_model['listing_id']
+    splitter = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
+    train_idx, test_idx = next(splitter.split(X, y, groups=groups))
+
+    X_train = X.iloc[train_idx]
+    X_test = X.iloc[test_idx]
+    y_train = y.iloc[train_idx]
+    y_test = y.iloc[test_idx]
 
     nights_log = FunctionTransformer(np.log1p)
     room_encoder = OneHotEncoder(
