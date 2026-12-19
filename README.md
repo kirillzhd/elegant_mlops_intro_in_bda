@@ -1,10 +1,10 @@
 # Прогноз цены за ночь в Airbnb
 
-В `train.ipynb` обучаем линейную регрессию на данных из `s3://mlops26-course-bucket/prepared/train.csv`. На тестовой выборке MAE = 113,10 и R² = 0,192. В `pipeline.ipynb` объединяем обработку признаков и модель в один пайплайн.
+В `train.ipynb` обучаем линейную регрессию на данных из `s3://mlops26-course-bucket/prepared/listings.csv`. В тестовую выборку выделяем 20% уникальных объявлений, чтобы снимки одного жилья за разные даты оставались в одной выборке. На тесте MAE = 118,60 и R² = 0,142. В `pipeline.ipynb` объединяем обработку признаков и модель в один пайплайн.
 
 ## Запуск
 
-Для доступа к S3 задайте переменные окружения `AWS_ACCESS_KEY_ID` и `AWS_SECRET_ACCESS_KEY`. Запустите Docker Desktop и из папки с `compose.yaml` выполните:
+Для доступа к S3 задайте переменные окружения `AWS_ACCESS_KEY_ID` (идентификатор ключа) и `AWS_SECRET_ACCESS_KEY` (секретный ключ). Запустите Docker Desktop и из папки с `compose.yaml` выполните:
 
 ```sh
 docker compose up --build
@@ -14,7 +14,7 @@ docker compose up --build
 
 ## Проверка прогноза
 
-В [Swagger UI](http://127.0.0.1:8000/docs), выберите **POST /predict → Try it out**, вставьте JSON и нажмите **Execute**.
+В [Swagger UI](http://127.0.0.1:8000/docs) выберите **POST /predict → Try it out**, вставьте JSON и нажмите **Execute**.
 
 ```json
 {
@@ -32,7 +32,7 @@ docker compose up --build
 Ответ API:
 
 ```json
-{"prediction": 185.15505141021504}
+{"prediction":202.19956235555128}
 ```
 
 ## Остановка
